@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MAR: Master the Art of Retouching</title>
+<link rel="stylesheet" href="style.css?v=20261230-repair1">
+<a href="#main" class="skip">跳到工作区</a>
+<header>
+ <button id="back" title="返回首页" aria-label="MAR，返回首页"><strong>MAR</strong></button>
+ <span class="brand">让每一张照片，都成为作品。</span>
+ <div id="historyTools" role="group" aria-label="编辑历史与对比"><button id="undo" aria-label="撤销" title="撤销"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 5 3 11l6 6M4 11h10a6 6 0 0 1 6 6v2"/></svg><span>撤销</span></button><button id="redo" aria-label="重做" title="重做"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m15 5 6 6-6 6m5-6H10a6 6 0 0 0-6 6v2"/></svg><span>重做</span></button>
+   <button id="compare" aria-label="对比" title="对比" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2v20M9 5H4v14h5M15 5h5v14h-5"/></svg><span>对比</span></button></div><button id="prevPage" hidden>返回</button><button id="replace" hidden>换图</button><label class="switch"><input type="checkbox" role="switch" id="guide" checked>指导模式</label>
+ <button id="save" class="dark" disabled>导出</button>
+</header>
+<main id="main">
+ <section id="bench" hidden aria-label="修图工具">
+ <div id="toolStrip"><button id="togglePanel" aria-controls="panel" aria-expanded="true" title="收起调整面板" aria-label="收起调整面板"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16m7-11-3 3 3 3"/></svg></button><div id="rail" role="group" aria-label="工具分类"></div></div>
+ <div id="panel">
+  <details id="scopes"><summary>图像分析</summary>
+  <div class="line"><select id="scope" aria-label="示波器"><option>直方图</option><option>亮度波形</option><option>色度矢量</option></select><select id="channel" aria-label="直方图通道"><option>RGB</option><option>亮度</option><option>红</option><option>绿</option><option>蓝</option></select></div>
+  <canvas id="hist" width="512" height="200" aria-label="通道分布直方图"></canvas>
+  <div class="line axis"><span>0</span><span>128</span><span>255</span></div>
+  <div id="scopeNote" hidden></div>
+  <div id="means" title="红、绿、蓝通道均值" role="group" aria-label="RGB 通道均值"></div>
+  <div id="stats"></div>
+  <div class="sampleLine">
+   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v5m0 10v5M2 12h5m10 0h5"/><circle cx="12" cy="12" r="7"/></svg>
+   <span id="pixel"></span>
+  </div>
+  <div id="meter"><span>通道剪切</span><span id="shadowClip"></span><span id="lightClip"></span></div>
+  <div class="scopeActions"><button id="clip" aria-pressed="false">剪切警告</button><button id="grid" aria-pressed="false">三分线</button></div>
+  </details>
+  <div class="line"><b id="toolTitle">调整工具</b><button id="fold" aria-label="收起工具" hidden>×</button></div>
+  <p id="hint">点击工具图标，展开对应参数。</p>
+  <div id="extras">
+ <div id="cropUI" hidden>
+ <div class="pickers"><button id="ccw">向左 90°</button><button id="cw">向右 90°</button></div>
+ <label for="ratio">裁剪比例</label><select id="ratio" aria-label="裁剪比例"><option>原比例</option><option>1:1</option><option>4:5</option><option>16:9</option><option>3:2</option><option>9:16</option><option selected>自由</option></select>
+ <label for="extent" class="cropScaleLabel">保留范围 <output id="cropPercent" for="extent">100%</output></label><input type="range" id="extent" min="1" max="100" value="100">
+ <div class="cropSummary"><span>输出尺寸</span><output id="cropDims" aria-live="polite"></output></div>
+ <div class="cropActions"><button id="uncrop">复位裁剪</button><button id="applyCrop" class="primary">完成裁剪</button></div>
+ <p class="cropHelp">拖动四角调整取景，拖动框内移动。方向键移动；Shift + 方向键缩放。导出保留框内画面。</p></div>
+ <div id="repairUI" hidden>
+  <div class="pickers repairModes" role="group" aria-label="修复方式"><button id="repair" aria-pressed="true">自动修复</button><button id="repairClone" aria-pressed="false">手动仿制</button></div>
+  <input id="repairMode" type="hidden" value="auto">
+  <button id="repairSample" aria-pressed="false" disabled>选择取样点</button>
+  <p id="repairStatus" role="status" class="repairHelp"></p>
+  <label for="repairSize" class="repairLabel">笔刷大小 <output id="repairSizeValue">3%</output></label>
+  <input id="repairSize" type="range" min=".5" max="15" step=".5" value="3">
+  <label for="repairFeather" class="repairLabel">边缘羽化 <output id="repairFeatherValue">65%</output></label>
+  <input id="repairFeather" type="range" min="0" max="100" value="65">
+  <label for="repairOpacity" class="repairLabel">不透明度 <output id="repairOpacityValue">100%</output></label>
+  <input id="repairOpacity" type="range" min="10" max="100" value="100">
+  <div class="repairSummary"><span id="repairCount">0 笔修复</span><button id="repairClear" disabled>清除修复</button></div>
+  <p class="repairHelp">小污点请点按，较长区域可拖动。放大检查纹理，再用撤销重做微调。仅处理本人或获授权的图片。</p>
+ </div>
+ <button id="mono" hidden>转为黑白</button>
+ <div id="local" hidden>
+ <div id="smart"><b>智能蒙版</b><div class="pickers"><button id="sky">天空</button><button id="person">人物</button><button id="subject">主体</button></div>
+ <button id="regions" class="primary">分析分区 · 服务器 CPU</button>
+ <small id="modelState" role="status">蒙版模型由本站服务器运行；使用前会询问是否发送缩小后的像素</small></div>
+ <div class="maskHeader"><span id="maskCount"></span><button id="addLayer">＋ 新建蒙版</button></div>
+ <div id="stack" role="group" aria-label="蒙版列表"></div>
+ <div class="maskActions"><button id="renameLayer">改名</button><button id="copyLayer">复制</button><button id="deleteLayer">删除</button></div>
+ <label>蒙版强度 <output id="intensity"></output><input type="range" min="0" max="100" id="strength"></label>
+ <div class="maskActions"><button id="solo" aria-pressed="false">仅看当前</button><button id="neutral">复位参数</button></div>
+ 
+ <select id="mode" aria-label="蒙版工具"><option>画笔</option><option>擦除</option><option>径向渐变</option><option>线性渐变</option><option>相邻色选区</option></select>
+ <label hidden id="tolLabel">相似容差 <output id="tolVal">46</output><input type="range" min="5" max="150" value="46" id="tol"></label>
+ <label>笔刷大小<input type="range" id="radius" min="1" max="35" value="9"></label>
+ <label>边缘羽化<input type="range" id="soft" min="0" max="100" value="65"></label>
+ <label><input type="checkbox" id="reveal" checked>显示选区</label>
+ <button id="invert">反选</button><button id="clearMask">清除</button>
+ <p id="maskTip">在照片上拖动涂抹，再调下方参数。</p></div>
+ <button id="dropper" hidden aria-pressed="false">吸管 · 点取中性灰</button>
+ <div id="wheels" hidden><div class="pickers" id="ranges"><button>阴影</button><button>中间调</button><button>高光</button></div>
+ <div id="wheel"><i></i></div><p id="wheelVal"></p><button id="wheelReset">复位当前色轮</button></div>
+ <div id="curves" hidden><select id="component" aria-label="曲线通道"><option>主曲线</option><option>红通道</option><option>绿通道</option><option>蓝通道</option></select><canvas width="256" height="256" id="curve" aria-label="调整曲线，可拖动三点或用下方滑杆"></canvas><button id="curveReset">复位曲线</button></div>
+ <div id="mix" hidden><div id="swatches"></div><button id="mixReset">复位全部分色</button></div>
+ </div>
+ <div id="sliders"></div>
+ </div>
+</section>
+<section id="viewer" aria-label="照片工作区">
+  <div id="viewport"><div id="canvasSpace"><div id="frame">
+   <canvas id="preview" aria-label="照片预览"></canvas><canvas id="detail" hidden aria-hidden="true"></canvas>
+   <canvas id="overlay" hidden aria-label="照片局部选区"></canvas><div id="repairOverlay" hidden aria-label="修复画笔画布"><span id="repairCursor" hidden aria-hidden="true"></span><span id="repairSourceMark" hidden aria-hidden="true"></span></div><div id="cropBox" hidden tabindex="0" aria-label="裁剪框，方向键移动，Shift 加方向键缩放"><span class="cropGrid" aria-hidden="true"></span><span class="cropCorner" data-corner="nw" aria-hidden="true"></span><span class="cropCorner" data-corner="ne" aria-hidden="true"></span><span class="cropCorner" data-corner="sw" aria-hidden="true"></span><span class="cropCorner" data-corner="se" aria-hidden="true"></span></div><canvas id="before" aria-hidden="true"></canvas>
+   <div id="split"><span>原图</span><span>调整后</span><i>‹ ›</i>
+    <input id="divider" type="range" min="0" max="100" value="43" aria-label="拖动对比原图和调整后效果"></div>
+  </div>
+  </div>
+ </div><p id="info" hidden></p>
+  <nav hidden id="tools" aria-label="照片操作">
+   <div id="zoomTools"><button id="fit">适应</button><button id="minus" aria-label="缩小照片">−</button><button id="loupe" title="原尺寸查看" aria-pressed="false">100%</button><button id="plus" aria-label="放大照片">+</button><output id="scale"></output></div><button id="reset">重置</button>
+  </nav>
+ <div id="lesson" hidden>
+ <div id="stepText" aria-live="polite"></div>
+ <div class="lessonBtns"><button id="prevStep">上一步</button><button id="goStep">定位工具</button><button id="nextStep">下一步 →</button><button id="finishStep">完成本阶段</button></div>
+ </div>
+ </section>
+ <aside>
+  <div id="start">
+   <div id="portrait">
+    <input type="range" min="0" max="100" value="90" id="wipe" aria-label="拖动分界线比较彩色和黑白人像">
+    <div aria-hidden="true" class="seam"><svg viewBox="0 0 32 32"><path d="m12 11-5 5 5 5m8-10 5 5-5 5"/></svg></div>
+   </div>
+  
+   <h1 lang="en">Master the Art<br> of Retouching</h1>
+   <div id="entry"><button class="primary" id="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>添加照片</button>
+   <button id="sample">使用示例照片 ↗</button></div>
+    <p class="meta">拖入 JPG、PNG 或 WebP · 原图留在本机，云端功能单独确认</p>
+  </div>
+  <div id="goal" hidden>
+   <h2 tabindex="-1">修图方向</h2>
+   <p>你想让这张照片呈现怎样的效果？</p>
+   <div id="reel" role="group" aria-label="场景，左右键浏览，回车选择或取消">
+    <div id="shots"></div>
+    <button id="prevShot" aria-label="上一个场景">‹</button>
+    <button id="nextShot" aria-label="下一个场景">›</button>
+   </div>
+   <div id="selection" aria-live="polite"><span id="browse"></span><button id="clearShot" hidden></button></div>
+   <form id="brief"><input name="intent" autocomplete="off" maxlength="240" placeholder="或者，告诉我们你想要怎样的照片……" aria-label="自定义修图需求">
+    <button id="analyze" disabled class="primary" lang="en" aria-describedby="privacy">Start</button>
+    <small id="privacy" hidden>点击 Start 即同意通过本站向智谱 AI 发送去除元数据的照片缩略图、修图需求和图像统计。阶段复查发送更新后的缩略图与参数，对话发送问题和近期上下文。智能蒙版会另行询问，并发送 512×512 RGB 像素到本站服务器。高清原图保留在本机。</small>
+   </form>
+  </div>
+  <div id="edit" hidden>
+   <button id="bubble" aria-label="展开修图助手" title="展开修图助手"><svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 17a9 9 0 1 1 4 3L3 21zM8 10h8m-8 4h5"/></svg></button>
+   <button id="sizeChat" aria-label="调整对话窗大小，方向键改变宽高" title="拖动调整窗口大小">◢</button><div id="handle"><button id="move" title="拖动窗口或按方向键移动" aria-label="移动对话窗"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 3Q10 12 2 12Q10 12 10 21Q10 12 18 12Q10 12 10 3ZM19 2v6m-3-3h6"/></svg>AI 修图助手</button><button id="dock" title="回到默认位置" aria-label="恢复位置">⌂</button><button id="minimize" aria-expanded="true" aria-label="折叠或展开对话">−</button></div>
+   <div id="talk">
+    <small id="provider" role="status">本地演示 · 操作建议</small>
+    <div id="messages" role="log" tabindex="0" aria-label="修图对话记录"></div>
+    <button id="locate" hidden></button>
+    <p id="version"></p>
+    <form id="chat"><input name="question" required maxlength="160" aria-label="输入修图问题" placeholder="例如，阴影怎么调？" autocomplete="off"><button>发送</button></form>
+ <button id="continueStage" hidden>进入下一阶段</button>
+ <button id="adopt" hidden></button><button id="check" hidden>复查当前效果</button>
+   </div>
+  </div>
+ </aside>
+</main>
+<footer id="bottom"><span>MAR</span><a id="github" aria-disabled="true">GitHub 开源地址 · 待发布</a></footer>
+<input type="file" id="file" accept="image/png,image/jpeg,image/webp" hidden>
+<div role="status" id="status"></div>
+<dialog id="output" aria-labelledby="title">
+ <h2 id="title">导出照片</h2>
+ <p id="exitNote" hidden>离开后不会保存本次调整。</p>
+ <label>格式<select id="format"><option>JPEG</option><option>PNG</option></select></label>
+ <label>尺寸<select id="size"></select></label>
+ <label id="qualityRow">JPEG 质量<select id="quality"><option>95%</option><option>85%</option><option>100%</option></select></label>
+ <p id="result" role="status"></p>
+ <button id="download" class="primary">下载照片</button><button id="skipExport" hidden>不导出，直接离开</button><button id="cancel">返回编辑</button>
+</dialog>
+<script src="scene.js"></script><script src="pro.js?v=20261230-repair1"></script><script src="studio.js?v=20261230-repair1"></script><script src="repair.js?v=20261230-repair1"></script><script src="mentor.js?v=20261230-repair1"></script><script src="editor.js?v=20261230-repair1"></script>
+</html>

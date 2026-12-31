@@ -1,4 +1,4 @@
-# MAR · 光影修图室
+# MAR
 
 **Master the Art of Retouching**
 

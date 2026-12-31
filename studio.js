@@ -155,12 +155,33 @@ function setupView(){
 
 const masks={sky:'天空',person:'人物',subject:'主体'}
 const bitmaps=new WeakMap()
+// Smooth the native segmentation alpha, not each output strip; immutable cached
+// results are shared by preview, local adjustments and full-resolution export.
+function featherSmartAlpha(alpha,w,h,amount){
+ const sigma=Math.min(w,h)*.025*clamp(Number(amount)||0,0,100)/100
+ if(sigma<.15)return alpha
+ const radius=Math.ceil(3*sigma),kernel=[]
+ for(let k=-radius;k<=radius;k++)kernel.push(Math.exp(-k*k/(2*sigma*sigma)))
+ const sum=kernel.reduce((a,b)=>a+b,0)
+ const tmp=new Float32Array(w*h),out=new Uint8ClampedArray(w*h)
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  let v=0
+  for(let k=-radius;k<=radius;k++)v+=alpha[y*w+clamp(x+k,0,w-1)]*kernel[k+radius]
+  tmp[y*w+x]=v/sum
+ }
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  let v=0
+  for(let k=-radius;k<=radius;k++)v+=tmp[clamp(y+k,0,h-1)*w+x]*kernel[k+radius]
+  out[y*w+x]=Math.round(v/sum)
+ }
+ return out
+}
 function segCanvas(item){
  if(bitmaps.has(item))return bitmaps.get(item)
  const c=document.createElement('canvas')
  c.width=item.width;c.height=item.height
  const ctx=c.getContext('2d'),im=ctx.createImageData(c.width,c.height)
- item.alpha.forEach((a,i)=>im.data[4*i+3]=a)
+ featherSmartAlpha(item.alpha,item.width,item.height,item.smartFeather).forEach((a,i)=>im.data[4*i+3]=a)
  ctx.putImageData(im,0,0);bitmaps.set(item,c)
  return c
 }

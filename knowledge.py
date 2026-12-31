@@ -68,8 +68,9 @@ rows.append(('crop.tilt','水平校正','顺时针旋转','逆时针旋转','自
 for i,(key,label,*args) in enumerate(rows):
     register(key,label,i,*args)
 for key,label in [('sky','天空'),('person','人物'),('subject','主体'),('mode','手动画笔')]:
-    TOOLS['mask.'+key]=dict(label=label+'蒙版',index=key,watch='检查红色选区，可用画笔和擦除修边')
-    note(label+'选区', '先建立独立蒙版，再调整局部参数。检查边界，自动识别失败可改用画笔。','mask',['mask.'+key])
+    watch='手动画笔大体涂抹目标即可；画笔羽化作用于新笔触，可擦除修边' if key=='mode' else '智能蒙版大体覆盖目标即可；可降低强度、使用智能蒙版羽化或画笔擦除修边'
+    TOOLS['mask.'+key]=dict(label=label+'蒙版',index=key,watch=watch)
+    note(label+'选区', '先建立独立蒙版，再调整局部参数。'+watch+'。已有智能蒙版使用独立羽化控制；普通画笔羽化只作用于新笔触。','mar',['mask.'+key])
 
 
 for line in """天空太白 别动脸 逆光 天空过曝|天空亮而人物正常时，建天空蒙版，降低局部高光；检查发丝，纯白细节无法恢复。|mask|mask.sky local.highlights

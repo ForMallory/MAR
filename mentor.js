@@ -116,8 +116,10 @@ async function askMentor(kind,question=''){
    current:lesson.tools?.[lesson.at]||lesson.steps[lesson.at],tip:lesson.tips?.[lesson.at],
    plan:lesson.tools||lesson.steps}:null
   const adjustments=Object.fromEntries(defs.flatMap(([name],i)=>values[i]?[[name,values[i]]]:[]))
+  const maskSettings=layerItems().filter(m=>m.paths?.length).map(m=>[m.visible,m.params,m.strength,
+   m.paths.filter(p=>p.type===6).map(p=>({key:p.key,feather:p.smartFeather||0}))])
   const body={kind,question,scene:scenes[target]?.[0]||'',intent:requestText,history,progress,memory:mentor.memory,stage:lesson?.title||'',
-   adjustments:{current:adjustments,lastStats:mentor.stats,rotation:values[66],masks:layerItems().filter(m=>m.paths).map(m=>[m.visible,m.params,m.strength])},
+   adjustments:{current:adjustments,lastStats:mentor.stats,rotation:values[66],masks:maskSettings},
    smart:mentor.smart&&!!mentor.mask,...snapshot}
   const response=await fetch('/api/teach',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:controller.signal})
   if(!response.ok){
@@ -139,10 +141,14 @@ async function askMentor(kind,question=''){
    mentor.memory.push({from:progress?.title,completed:!!progress?.done,request:question.slice(0,160),
     observation:data.answer.slice(0,320),stage:data.title,
     steps:data.steps.map(s=>({tool:s.tool,index:s.index,direction:s.direction,tip:s.tip.slice(0,140)})),
-    adjustments,statsBefore,statsAfter:kind==='chat'?null:snapshot.stats})
-   if(mentor.memory.length>5)mentor.memory.splice(1,1)
+    adjustments,maskSettings,statsBefore,statsAfter:kind==='chat'?null:snapshot.stats})
+   // Text-only plans must not crowd out the latest actual photo comparisons.
+   const chats=mentor.memory.filter(m=>!m.statsAfter).slice(-2)
+   const photos=mentor.memory.filter(m=>m.statsAfter).slice(-(5-chats.length))
+   const retained=new Set([...photos,...chats])
+   mentor.memory=mentor.memory.filter(m=>retained.has(m))
   }
-  $('provider').textContent='智谱 AI · '+(data.model||'云端教学')
+  $('provider').textContent=data.policy==='review_guard'?'智谱 AI · 建议已校验':'智谱 AI · '+(data.model||'云端教学')
  }catch(err){
   if(mentor.controller!==controller)return
   const reason=['密钥验证失败','服务繁忙','云端暂不可用'].includes(err.message)?err.message:'云端未返回有效建议'

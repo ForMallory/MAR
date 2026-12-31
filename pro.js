@@ -486,6 +486,10 @@ function listLayers(){
  if(key)stack.querySelector('[data-key="'+key+'"]')?.focus({preventScroll:true})
  $('strength').value=items[index].strength
  $('intensity').value=items[index].strength+'%'
+ const smart=items[index].paths?.find(p=>p.type===6)
+ $('smartFeatherRow').hidden=!smart
+ $('smartFeather').value=smart?.smartFeather||0
+ $('smartFeatherValue').value=$('smartFeather').value+'%'
  $('local').classList.toggle('layerOff',!items[index].visible)
  $('addLayer').disabled=$('copyLayer').disabled=items.length>=12
 }
@@ -532,6 +536,14 @@ function setupLayers(){
   cancelAnimationFrame(frame);frame=requestAnimationFrame(draw)
  }
  $('strength').onchange=commit
+ $('smartFeather').oninput=()=>{
+  if(stroke)return
+  const amount=+$('smartFeather').value
+  values[80]=layers(values).map(p=>p.type===6?{...p,smartFeather:amount}:p)
+  $('smartFeatherValue').value=amount+'%'
+  cancelAnimationFrame(frame);frame=requestAnimationFrame(draw)
+ }
+ $('smartFeather').onchange=commit
  $('solo').onclick=()=>{setSolo(!solo);$('reveal').checked=false;draw()}
 }
 // Flood fill uses the original preview, so later edits don't change the region.

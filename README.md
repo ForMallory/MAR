@@ -255,3 +255,13 @@ python evaluate.py
 - [scikit-image 示例数据与说明](https://scikit-image.org/docs/stable/api/skimage.data.html)
 
 详细知识来源见代码中的 SOURCES 与 EXTRA_SOURCES。界面设计、代码、知识整理、测试及文档均有 AI 辅助；实验数据与演示截图来自实际运行。
+
+## 完整功能演示视频
+
+**4 分 49 秒 · 真实网页操作录屏 · 中文图文标注 · 无人声**
+
+[![点击观看 MAR 功能演示（视频实录截图）](demo/mar-demo-cover.jpg)](demo/mar-demo.mp4)
+
+[▶ 观看完整演示（MP4）](demo/mar-demo.mp4) · [下载原视频](https://github.com/ForMallory/MAR/raw/refs/heads/main/demo/mar-demo.mp4)
+
+演示涵盖图片上传、修图目标、AI 指导与连续复查、RAG 知识引用、光线与色彩工具、智能蒙版及羽化、修复画笔、撤销与重做、裁剪和导出。通过中文说明框与指向箭头标注各个操作位置，部分模型等待过程已加速并明确标注。

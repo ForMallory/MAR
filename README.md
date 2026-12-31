@@ -8,15 +8,70 @@
 
 [在线体验 MAR](https://mallory.com.cn/mar/) · [快速开始](#快速开始) · [实现细节](#实现细节) · [测试与评估](#测试与评估)
 
-![MAR 首页摄影主视觉](hero.webp)
+![MAR 线上网站真实首页截图](demo/live/01-home.webp)
+
+*正式网站首页 · 2026-12-31 实际截图*
 
 ## 功能演示
 
 MAR 面向缺少摄影后期经验的初学者。与自动一键修图不同，MAR 让 AI 解释为什么需要调整、应该使用什么工具、往哪个方向调整，以及什么时候可以停止。用户亲手控制每个参数，保留自己的审美选择。
 
-![开发阶段的风景照片分析与复查示例](demo/assistant.webp)
+### 线上实机截图
 
-*上图为开发阶段实际界面截图；当前版本已完善多步骤显示、连续复查和智能蒙版羽化。最新效果请以在线演示为准。*
+以下为 **2026-12-31 在 [正式运行网站](https://mallory.com.cn/mar/) 实际操作后截取的 24 张界面图**，并附一张实际导出的成片。截图均保存在仓库 `demo/live/`，可点击查看原尺寸；并非界面设计稿或模拟 AI 回复。测试图片使用公开的 [astronaut](https://scikit-image.org/docs/stable/api/skimage.data.html#skimage.data.astronaut) 和 [rocket](https://scikit-image.org/docs/stable/api/skimage.data.html#skimage.data.rocket) 示例；人像轻微调暗并添加了一个测试污点，专门用于验证提亮和修复画笔。
+
+#### 1. 导入照片、AI 教学与 RAG
+
+| 修图方向与自定义需求 | AI 指导模式及工具定位 |
+| --- | --- |
+| [![修图方向选择](demo/live/02-goal.webp)](demo/live/02-goal.webp) | [![真实 AI 指导与多步操作](demo/live/03-ai-guidance.webp)](demo/live/03-ai-guidance.webp) |
+| **完整分步建议与 RAG 来源引用** | **连续复查：实际亮度及剪切变化** |
+| [![完整步骤及检索知识来源](demo/live/18-ai-rag.webp)](demo/live/18-ai-rag.webp) | [![真实 AI 复查响应](demo/live/05-ai-review.webp)](demo/live/05-ai-review.webp) |
+
+#### 2. 光线调整与图像分析
+
+| 原图 / 调整后对比 | RGB 直方图及统计 |
+| --- | --- |
+| [![光线调整前后对比](demo/live/04-light-comparison.webp)](demo/live/04-light-comparison.webp) | [![RGB 直方图、亮度与剪切统计](demo/live/19-histogram.webp)](demo/live/19-histogram.webp) |
+| **亮度波形** | **色度矢量图** |
+| [![亮度波形分析](demo/live/20-waveform.webp)](demo/live/20-waveform.webp) | [![色度矢量分析](demo/live/21-vectorscope.webp)](demo/live/21-vectorscope.webp) |
+
+<details>
+<summary><b>展开查看更多专业编辑工具截图（7 张）</b></summary>
+
+| 白平衡 | 色彩 |
+| --- | --- |
+| [![白平衡和色温](demo/live/06-white-balance.webp)](demo/live/06-white-balance.webp) | [![色彩与自然饱和度](demo/live/07-color.webp)](demo/live/07-color.webp) |
+| **RGB 通道** | **曲线** |
+| [![RGB 通道调整](demo/live/08-rgb.webp)](demo/live/08-rgb.webp) | [![主曲线与通道曲线工具](demo/live/09-curves.webp)](demo/live/09-curves.webp) |
+| **HSL 分色** | **细节** |
+| [![HSL 分色调整](demo/live/10-hsl.webp)](demo/live/10-hsl.webp) | [![细节调整](demo/live/11-details.webp)](demo/live/11-details.webp) |
+| **色轮** | |
+| [![色轮与阴影、中间调和高光](demo/live/12-color-wheel.webp)](demo/live/12-color-wheel.webp) | |
+
+</details>
+
+#### 3. 智能蒙版与局部调整
+
+| 人物自动选区 | 智能蒙版羽化、强度与局部提亮 |
+| --- | --- |
+| [![人物服务器分割及红色选区](demo/live/13-person-mask.webp)](demo/live/13-person-mask.webp) | [![羽化 75%、强度 65% 后的局部效果](demo/live/14-mask-feather.webp)](demo/live/14-mask-feather.webp) |
+| **天空智能选区** | **主体智能选区** |
+| [![真实天空分割](demo/live/22-sky-mask.webp)](demo/live/22-sky-mask.webp) | [![真实主体粗略选区](demo/live/23-subject-mask.webp)](demo/live/23-subject-mask.webp) |
+| **独立手绘蒙版** | |
+| [![新增图层、手动画笔选区](demo/live/24-manual-mask.webp)](demo/live/24-manual-mask.webp) | |
+
+红色为选区显示，不会进入导出文件。主体估算可能存在漏选或误选，截图保留实际分割结果，用户可用画笔、擦除与羽化修正。
+
+#### 4. 修复、裁剪与导出
+
+| 修复画笔（已完成 1 笔测试污点修复） | 4:5 裁剪与输出尺寸 |
+| --- | --- |
+| [![修复测试污点后的实际画面](demo/live/15-repair.webp)](demo/live/15-repair.webp) | [![裁剪框与 356×445 输出预览](demo/live/16-crop.webp)](demo/live/16-crop.webp) |
+| **导出设置** | **实际下载的 JPEG 成片（356×445）** |
+| [![格式、尺寸、质量及下载](demo/live/17-export.webp)](demo/live/17-export.webp) | [![真实网站导出的图片](demo/live/edited.jpg)](demo/live/edited.jpg) |
+
+本次截图操作包含 3 次真实教学调用、2 次真实蒙版推理，均返回 HTTP 200；实际完成了一笔修复和 4:5 裁剪，并成功下载 JPEG。浏览器未出现 JavaScript 运行异常。这组截图用于展示功能，不属于独立的大规模效果评测。
 
 ### 使用流程
 
@@ -185,7 +240,8 @@ MAR/
 ├── evaluate.py              # 离线检索及可选 RAG 对照评估
 ├── hero.webp / directions.webp  # 应用视觉素材
 ├── deploy/                  # systemd、Nginx 部署配置模板
-└── demo/                    # 开发过程演示截图
+└── demo/                    # 演示截图及实际导出示例
+    └── live/                # 正式网站 24 张运行截图与导出 JPEG
 ```
 
 运行后按需生成 `.env` 和 `models/`，这类本地配置及模型权重应排除在 Git 仓库之外，不属于提交材料。

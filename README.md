@@ -258,7 +258,7 @@ python evaluate.py
 
 ## 完整功能演示视频
 
-![MAR 完整功能演示（无声 GIF）](https://github.com/user-attachments/assets/645dc12a-621a-42bf-92da-27a5802338b6)
+<img width="700" height="438" alt="MAR 完整功能演示（无声 GIF）" src="https://github.com/user-attachments/assets/645dc12a-621a-42bf-92da-27a5802338b6" />
 
 
 

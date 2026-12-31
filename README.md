@@ -265,3 +265,6 @@ python evaluate.py
 [▶ 观看完整演示（MP4）](demo/mar-demo.mp4) · [下载原视频](https://github.com/ForMallory/MAR/raw/refs/heads/main/demo/mar-demo.mp4)
 
 演示涵盖图片上传、修图目标、AI 指导与连续复查、RAG 知识引用、光线与色彩工具、智能蒙版及羽化、修复画笔、撤销与重做、裁剪和导出。通过中文说明框与指向箭头标注各个操作位置，部分模型等待过程已加速并明确标注。
+
+https://github.com/user-attachments/assets/08e77762-4ba4-427a-afef-b1cb60c11fad
+

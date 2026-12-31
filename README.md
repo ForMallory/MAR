@@ -6,7 +6,7 @@
 
 基于多模态大模型与 RAG 的交互式 AI 修图导师。
 
-[在线体验 MAR](https://mallory.com.cn/mar/) · [快速开始](#快速开始) · [实现细节](#实现细节) · [测试与评估](#测试与评估)
+[在线体验 MAR](https://mallory.com.cn/mar/) · [快速开始](#快速开始) · [实现细节](#实现细节) · [测试与评估](#测试与评估) · [服务器部署](docs/DEPLOYMENT.md)
 
 ![MAR 线上网站真实首页截图](demo/live/01-home.webp)
 
@@ -75,176 +75,101 @@ MAR 面向缺少摄影后期经验的初学者。与自动一键修图不同，M
 
 ### 使用流程
 
-1. **导入照片**：支持 JPG、PNG、WebP，选择人像、风景、美食等场景，或直接描述修图目标。
-2. **AI 分析**：结合照片缩略图、画面统计和摄影知识，生成有顺序的操作建议。
-3. **手动调整**：选择工具、调整滑杆，利用直方图、实时预览和前后对比判断效果。
-4. **连续复查**：AI 结合本次及前几轮的参数变化与画面统计，指出改善与剩余问题，给出下一阶段建议。
-5. **自由结束**：用户可以随时退出指导模式、继续询问、复查或导出，无须完成所有建议。
+上传照片 → 选择场景或输入需求 → AI 分析并定位工具 → 用户手动调整 → 对比与复查 → 导出。指导模式默认开启，也可随时关闭；退出指导后仍可使用 AI 对话和复查功能。
 
-| 功能 | 说明 |
-| --- | --- |
-| AI 修图教学 | 指导模式默认开启；工具定位、调整方向、具体观察依据、完整多步骤建议 |
-| 连续对话与复查 | 结合近期对话、阶段、实际参数及画面统计；避免无依据地反复推荐同一工具 |
-| 专业编辑 | 曝光、对比度、高光、阴影、白平衡、HSL、RGB、曲线、色轮、细节等 |
-| 裁剪与构图 | 自由裁剪、常用宽高比、旋转、网格、画布缩放和平移 |
-| 局部蒙版 | 人物、天空、主体智能选区；手动画笔、擦除及渐变；最多 12 个独立蒙版 |
-| 蒙版容错 | 独立调节智能蒙版羽化与蒙版强度；粗略选区可继续，可手动修边 |
-| 修复工具 | 自动邻域纹理修复、手动仿制（Alt / Option 取样），用于小污点和瑕疵 |
-| 效果检查与导出 | RGB 直方图、波形、色度矢量、通道剪切、撤销重做、原图对比，导出 JPEG / PNG |
-
-单张照片上限为 30 MB、4,000 万像素。可保留裁剪后的原始分辨率或缩小导出。透明区域按白底处理，导出不附带 EXIF、网格或选区标记。
+支持 JPG、PNG、WebP（单张不超过 30 MB、4,000 万像素），导出 JPEG 或 PNG，可保留裁剪后的原始分辨率。
 
 ## 技术栈
 
-| 层级 | 技术 |
+| 模块 | 技术 |
 | --- | --- |
-| 多模态 LLM | 智谱 `glm-4.6v-flash`、`glm-4.1v-thinking-flash`、`glm-4v-flash`，按顺序尝试 |
-| 后端框架 | Python、FastAPI、Uvicorn；本地预览使用 Python 标准库 HTTP Server |
-| RAG | 自实现 BM25 中文/英文检索、场景与工具过滤、来源索引；不依赖 LangChain 或外部向量数据库 |
-| 前端界面 | 原生 HTML、CSS、JavaScript、Canvas API；不依赖 Gradio 或 Streamlit |
-| 图像分割 | SegFormer-B0（ADE20K）量化 ONNX 模型、ONNX Runtime CPU、NumPy |
-| 部署 | Linux、Nginx、HTTPS、systemd；支持 Conda 或 venv 环境 |
-| 测试 | Python unittest、JavaScript 语法检查、Chromium 浏览器交互测试 |
+| LLM | 智谱 `glm-4.6v-flash`、`glm-4.1v-thinking-flash`、`glm-4v-flash`（依次尝试） |
+| 后端框架 | Python、FastAPI、Uvicorn |
+| 用户界面 | 原生 HTML、CSS、JavaScript、Canvas API |
+| 知识检索 | 自研 BM25 检索、摄影知识库、工具及来源索引 |
+| 图像分割 | SegFormer-B0（ADE20K）、ONNX Runtime CPU、NumPy |
+| 部署与测试 | Linux、Nginx、HTTPS、systemd；unittest、Chromium |
 
-### 课程五项技术应用情况
+### 课程技术应用
 
-| 课程技术 | 是否使用 | MAR 中的具体实现 |
+| 技术 | 使用情况 | 应用方式 |
 | --- | --- | --- |
-| 提示工程 | ✅ 核心技术 | 设计修图导师角色、阶段目标、视觉统计、输出 JSON 约束、停止依据及异常建议校验 |
-| RAG | ✅ 核心技术 | 从项目摄影知识库中检索相关知识与工具说明，提供来源并增强模型回答 |
-| 微调 | ❌ 未使用 | 直接调用预训练智谱模型；没有训练或修改 LLM 权重 |
-| Agent | △ 部分体现 | AI 自主选择下一阶段工具与方向，后端校验工具标识，前端定位工具，实际编辑由用户完成；不是自主执行修图任务的完整 Agent |
-| 多模态 | ✅ 核心技术 | 将照片、用户文字需求、视觉统计和操作历史结合，使用视觉语言模型分析当前画面 |
+| 提示工程 | ✅ 核心 | 结构化导师角色、图像与操作上下文、JSON 输出、停止条件 |
+| RAG | ✅ 核心 | 从 2,012 条摄影知识中检索相关内容与来源 |
+| 多模态 | ✅ 核心 | 结合照片缩略图、文字需求、图像统计和调整历史 |
+| Agent | △ 部分 | AI 选择工具和操作顺序，前端定位控件；实际修改由用户完成 |
+| 微调 | — 未使用 | 直接调用预训练视觉语言模型，未训练或修改模型权重 |
 
-**课程项目以提示工程、RAG、多模态三项技术为核心**，满足至少使用两项技术解决真实问题的要求，同时实现了 Agent 式的工具路由和交互引导。
+MAR 以**提示工程、RAG、多模态**为核心，并实现受约束的 Agent 式工具路由，不是自主执行修图的 Agent。
 
 ## 快速开始
 
-### 1. 准备环境
+推荐 Python 3.12（支持 3.10+）。在终端执行以下命令：
 
-推荐 Python 3.12（支持 3.10+）。在项目根目录运行：
+**1. 克隆仓库、安装依赖**
 
 ```bash
 git clone https://github.com/ForMallory/MAR.git
 cd MAR
-
-# 若使用 Conda
 conda create -n mar python=3.12 -y
 conda activate mar
-
 python -m pip install -r requirements.txt
 ```
 
-私有仓库需要已授权的 GitHub 访问方式。已有合适的 Python 环境可跳过创建环境。仅使用本地预览时，`app.py` 不依赖第三方包。
+已有适合的 Python 环境可跳过创建 Conda 环境。
 
-### 2. 配置智谱 API 密钥（可选）
+**2. 配置 API 密钥**
 
-在[智谱开放平台](https://bigmodel.cn/usercenter/proj-mgmt/apikeys)申请 API Key，然后运行：
+从[智谱开放平台](https://bigmodel.cn/usercenter/proj-mgmt/apikeys)获取 API Key，然后运行：
 
 ```bash
 python setup_key.py
 ```
 
-按提示输入密钥（不回显），脚本将其写入本地配置文件。也可以在启动进程前设置 `ZHIPU_API_KEY` 环境变量，环境变量优先于文件。密钥不得提交到 GitHub 或放入前端代码。更换密钥后需重启后端。
+按提示输入密钥（不回显），不要将密钥上传 GitHub。也可设置环境变量 `ZHIPU_API_KEY`。没有密钥可进行本地编辑、使用本地规则建议，但无法调用智谱 AI。
 
-没有密钥仍可体验浏览器修图和本地规则提示，但无法调用真实智谱导师。模型价格与额度以[智谱官方定价](https://docs.bigmodel.cn/cn/guide/start/pricing)为准。
-
-### 3. 本地运行
+**3. 启动程序**
 
 ```bash
 python app.py
 ```
 
-打开 [http://127.0.0.1:8000](http://127.0.0.1:8000)，选择示例照片或上传自己的照片。配置成功时 `/api/config` 中 `cloud` 为 `true`；还需实际提交照片确认模型响应。该入口不下载分割模型，只提供手动蒙版和其他本地编辑工具。
+**4. 打开浏览器**
 
-### 4. Linux 生产部署（智能蒙版）
+访问 [http://127.0.0.1:8000](http://127.0.0.1:8000)，上传照片或使用内置示例。
 
-生产入口为 `server.py`，适合云服务器部署。模型仅在服务器下载一次，访问者浏览器无需安装模型或下载权重。不要求 GPU。
-
-```bash
-# 在 Linux 服务器的项目目录及已激活 Python 环境中执行
-python -m pip install -r requirements.txt
-python download_mask_model.py
-python -m unittest test_teacher test_review
-python -B -m uvicorn server:app --host 127.0.0.1 --port 8000 --workers 1
-```
-
-下载脚本从 Hugging Face 获取约 4.42 MB 量化 ONNX 权重，校验 SHA-256 后保存至 `models/segformer-b0/model_quantized.onnx`。权重不进入 Git 仓库；服务器须可读模型并能访问智谱 API。若下载源不通，须使用相同权重且校验哈希，不能直接替换为其他模型。公开部署时核对[上游模型许可](https://huggingface.co/nvidia/segformer-b0-finetuned-ade-512-512)。
-
-进行长期部署时：
-
-- 使用 [deploy/mar.service](deploy/mar.service) 作为 systemd 模板。按实际用户、项目目录及 Python 路径配置，使用专用非 root 用户运行；保障服务可以读取模型与密钥配置。模板默认 `/opt/mar/.venv`，Conda 部署要对应修改 `WorkingDirectory` 与 `ExecStart`，不要直接覆盖已有生效配置。
-- 使用 [deploy/mar.conf](deploy/mar.conf) 配置 Nginx 反向代理、HTTPS 和接口限流。将示例域名及证书路径换成自己的。已有宝塔/Nginx 站点应修改原站点配置，而非启动第二套 Nginx。仅开放必要的 80/443 及管理通道，后端 8000 端口保持本机监听。
-- 上线在子路径（例如 `/mar/`）时，需反代静态资源至后端根路径；前端 API 使用根路径 `/api/config`、`/api/teach`、`/api/mask`，这些接口也须正确反代，并保留接口限流。访问 `/mar` 时应重定向到尾部带斜杠的路径。
-
-完成服务与代理配置后：
-
-```bash
-sudo systemctl daemon-reload
-sudo systemctl enable --now mar
-sudo systemctl status mar --no-pager
-sudo nginx -t && sudo systemctl reload nginx
-curl -fsS http://127.0.0.1:8000/api/config
-```
-
-预期完整配置输出 `{"cloud":true,"mask":true}`，这只说明密钥与模型文件存在；实际教学请求及蒙版推理需要另外验收。
-
-### 5. 更新已经上线的版本
-
-```bash
-# 在服务器当前 MAR 仓库目录及既有 Python 环境中执行
-git status
-git pull --ff-only
-python -m unittest test_teacher test_review
-sudo systemctl restart mar
-sudo systemctl status mar --no-pager
-sudo journalctl -u mar -n 30 --no-pager
-```
-
-若工作树有未提交修改，请先确认和保留服务器专用配置，不要强制覆盖。只有依赖变化时才重新安装依赖，模型文件已正确安装时不用重复下载；仅修改 README 不需要重启网站。新打开网页会请求当前版本，已打开的旧页面可以刷新以确保加载新脚本。
-
-### 6. 常见问题
-
-| 现象 | 检查与处理 |
-| --- | --- |
-| 显示本地演示 | 检查 HTTPS、`/api/config` 与服务密钥配置，重新打开页面 |
-| AI 返回 502 / 云端暂不可用 | 查看浏览器网络面板及 systemd 日志；模型偶尔不可用，保留当前调整稍后复查 |
-| 429 / 服务繁忙 | 达到应用或代理限流，等一会儿重试，不连续提交 |
-| 413 / 504 | 检查代理请求体大小、超时及服务状态 |
-| 蒙版不可用 | 确认生产入口、HTTPS、模型文件及读取权限；失败时可以手工划选 |
+本地预览入口无需下载模型，支持手动蒙版等编辑工具。智能蒙版依赖 Linux 生产入口 `server.py` 与服务端分割模型。完整部署、更新、限流及排错步骤见 **[服务器部署指南](docs/DEPLOYMENT.md)**。
 
 ## 项目结构
 
 ```text
 MAR/
 ├── README.md                # 项目说明
-├── requirements.txt         # 生产环境 Python 依赖
+├── requirements.txt         # Python 依赖
 ├── app.py                   # 本地预览入口
 ├── server.py                # FastAPI 生产入口
-├── teacher.py               # 模型调用、阶段记忆处理与建议校验
-├── setup_key.py             # 本地密钥配置工具
+├── teacher.py               # 智谱调用、复查与建议校验
+├── setup_key.py             # 密钥配置
 ├── knowledge.py             # 工具映射、基础知识、BM25 检索
 ├── knowledge_expanded.py    # 扩展摄影知识与场景案例
-├── download_mask_model.py   # 下载并校验蒙版模型
-├── mask_inference.py        # CPU 图像分割推理
-├── index.html               # 页面及编辑器布局
-├── style.css                # 界面样式
-├── editor.js                # 编辑状态、调色、撤销重做及导出
-├── scene.js                 # 场景、示例图及本地教学
-├── studio.js                # 专业工作区交互、蒙版与辅助分析
-├── pro.js                   # 专业编辑工具、蒙版图层及裁剪
-├── repair.js                # 本地修复及仿制画笔
-├── mentor.js                # AI 交互、复查与工具引导
-├── test_teacher.py          # 基础功能及检索单元测试
-├── test_review.py           # 连续复查与蒙版容错回归测试
-├── evaluate.py              # 离线检索及可选 RAG 对照评估
-├── hero.webp / directions.webp  # 应用视觉素材
-├── deploy/                  # systemd、Nginx 部署配置模板
-└── demo/                    # 演示截图及实际导出示例
-    └── live/                # 正式网站 24 张运行截图与导出 JPEG
+├── mask_inference.py        # CPU 智能蒙版推理
+├── download_mask_model.py   # 下载及校验分割权重
+├── index.html / style.css   # 页面结构与界面样式
+├── editor.js / scene.js     # 编辑状态、场景与导出
+├── studio.js / pro.js       # 工作区、专业工具、局部蒙版与裁剪
+├── repair.js                # 修复与手动仿制画笔
+├── mentor.js                # AI 对话、复查与工具定位
+├── test_teacher.py          # 基础功能与检索测试
+├── test_review.py           # 连续复查及蒙版容错测试
+├── evaluate.py              # 检索及可选 RAG 对照评估
+├── hero.webp / directions.webp  # 界面图像素材
+├── deploy/                  # systemd 与 Nginx 配置模板
+├── docs/DEPLOYMENT.md       # 完整部署与运维指南
+└── demo/                    # 演示素材
+    └── live/                # 24 张线上运行截图、实际导出 JPEG
 ```
 
-运行后按需生成 `.env` 和 `models/`，这类本地配置及模型权重应排除在 Git 仓库之外，不属于提交材料。
+本地生成的 `.env`、模型权重及缓存均不提交 GitHub。
 
 ## 实现细节
 
@@ -253,127 +178,80 @@ MAR/
 ```mermaid
 flowchart LR
     U[用户与照片] --> UI[浏览器工作区]
-    UI --> C[Canvas 本地编辑 / 导出]
+    UI --> C[Canvas 本地编辑与导出]
     UI -->|缩略图、需求、统计、历史| A[FastAPI 教学接口]
-    A --> R[BM25 知识检索与工具表]
-    R --> P[提示词组装]
+    A --> R[BM25 知识检索]
+    R --> P[结构化提示词]
     P --> M[智谱多模态模型]
-    M --> V[结构与教学建议校验]
-    V -->|分步建议与来源| UI
+    M --> V[建议与工具校验]
+    V -->|分步建议、知识引用| UI
     UI -->|用户确认后发送 512×512 RGB| S[FastAPI 蒙版接口]
-    S --> W[SegFormer ONNX CPU 推理]
+    S --> W[SegFormer ONNX CPU]
     W -->|分割标签| UI
 ```
 
-### 核心技术 1：提示工程
+系统采用浏览器编辑、服务器教学及分割的分工方式。AI 负责观察、解释和建议，用户负责实际调节。
 
-将用户需求、场景、当前照片、参数、统计和阶段记忆组合成结构化提示，要求模型返回 JSON 格式的阶段名称、说明、工具标识、方向、操作依据和参考知识。后端校验工具是否存在、方向是否允许、局部工具顺序和引用是否合法。
+### 1. 提示工程：结构化修图导师
 
-连续复查通过最近两次实际调整快照检测重复工具：如果仍推荐同一工具，需要给出具体区域、未解决问题和可观察证据。对于明显缺少依据的重复建议、强行要求滑杆精确达标或完美蒙版的建议，后端取消不合规计划，用户仍可继续编辑、复查或导出。该保护规则是启发式校验，不代表独立视觉真实性判断。
+将用户目标、场景、图像统计、参数、对话及阶段记忆组织进提示词，要求返回阶段名称、解释、工具 ID、调整方向及停止依据。后端校验工具、方向、局部工具顺序和引用。
 
-### 核心技术 2：RAG 检索增强生成
+连续复查根据最近两轮实际参数快照识别重复调整的工具；重复推荐需要明确具体区域、未解决的问题和可观察的依据。缺乏依据的重复建议、强制数值门槛及过于严格的蒙版要求会被取消，用户仍可编辑、复查或导出。此校验为启发式保护，不等于独立视觉真实性判断。
 
-本版知识库共 **2,012 条**，由 200 条基础知识、40 类场景 × 45 个主题构造的 1,800 条条件案例，以及 12 条修复知识构成。
+### 2. RAG：摄影知识检索
 
-- 知识内容覆盖曝光、直方图、调色、局部蒙版、构图、裁剪、修复等。
-- 中文以双字片段、英文以词进行检索，结合场景和可用工具筛选，再用 BM25 排序。
-- 每次最多检索 5 条，提供对应知识来源；模型引用必须来自本次检索结果。
-- 18 项来源包括外部参考与本站说明；知识条目为 AI 辅助整理的教学案例，并非 2,012 篇独立论文。
+知识库包含 200 条基础知识、40 类场景 × 45 个主题组合的 1,800 条案例及 12 条修复知识，共 **2,012 条**。通过中文双字片段、英文词分词，结合场景与工具过滤，再进行 BM25 排序。每次最多取 5 条知识，辅助模型判断并返回可追溯的来源。
 
-### 核心技术 3：多模态视觉分析
+知识由 18 项资料来源（含本站说明）及 AI 辅助整理的教学案例构成，条目数量不等于独立论文数量或知识质量。
 
-浏览器将当前实际裁剪及编辑结果编码为最长边不超过 1024 像素的 JPEG 缩略图，并统计平均亮度、RGB 均值、直方图、亮端与暗端通道剪切等。后端结合视觉输入和文字需求进行分析。分割后在支持的情况下提供区域平均亮度，以辅助局部复查。
+### 3. 多模态：图像分析与连续复查
 
-每次照片复查保留有限阶段摘要和实际参数变化，普通文字聊天不重新发送图片。新照片、新会话或刷新页面时清空旧对话及阶段记忆，不跨会话混用聊天记录；RAG 摄影知识与聊天历史相互独立。
+浏览器通过 Canvas 生成最长边不超过 1,024 像素的当前效果 JPEG，计算平均亮度、RGB 均值、直方图和通道剪切等。AI 结合视觉输入与文字需求给出调整建议；复查可比较前后统计和参数。
 
-### 工具路由与蒙版
+同一会话保留有限的近期对话及阶段记录，新照片或刷新后清空旧上下文。普通文字问答不重新发送图片。
 
-模型输出工具 ID，由 71 个工具映射定位前端控件。例如 `light.exposure` 指向曝光滑杆，`mask.person` 指向人物智能蒙版。AI 只负责建议工具和操作方向，不自动修改参数。
+### 4. 工具路由、智能蒙版及操作闭环
 
-蒙版采用服务器端 SegFormer-B0 CPU 推理。用户确认后发送 512×512 RGB 像素，服务端返回标签图，浏览器完成局部处理。支持独立智能蒙版羽化：对已有选区边缘进行平滑，保留原始 alpha，支持撤销、重做，并应用于预览和导出。普通画笔羽化仅影响新笔触。
+71 个工具映射将模型输出的工具 ID 对应到前端控件，如 `light.exposure`（曝光）与 `mask.person`（人物蒙版）。用户可选择接受建议或自由调整。
 
-```mermaid
-flowchart TD
-    A[添加照片并选择意图] --> B[AI 观察画面与检索知识]
-    B --> C[生成分步操作建议]
-    C --> D[用户手动调整]
-    D -->|提交当前效果| E[比较前后参数与统计]
-    E -->|有具体问题| C
-    E -->|效果达标| F[结束或导出]
-    D -->|用户满意| F
-```
+SegFormer-B0 在服务器 CPU 推理，将人物、天空或估算主体的标签图返回给浏览器。智能蒙版羽化用于平滑已有选区，原始 alpha 保留；支持蒙版强度、手动画笔及擦除，结果同步用于预览和导出。
 
-### 数据与隐私
+**数据与隐私：** 原图保留在浏览器内，云端分析仅发送重新编码的缩略图及必要上下文。智能分割单独征得用户确认后发送缩小像素，不发送原始文件或 EXIF。后端不主动保存照片或对话，第三方按其服务条款处理请求。仅使用有权提交的图片。
 
-原始照片保留在浏览器中，编辑、裁剪、修复与导出在本地 Canvas 完成。云端分析与复查会上传重新编码的缩略图和必要上下文；智能选区需用户确认后上传缩小像素，不上传原始文件及 EXIF。项目后端不主动保存照片或聊天，第三方按其服务条款处理请求。应用没有注册登录或云端草稿保存功能；仅使用本人拥有或获授权的照片。
-
-### 资源控制
-
-生产模板面向低配置 CPU 云服务器（例如 2 核 2 GB），单 Uvicorn worker。蒙版单并发，最多另等 2 个请求；教学同时接收 2 个请求，应用层每分钟最多 12 次、滚动 24 小时最多 120 次。计数在进程内，重启清零，并非模型费用上限。Nginx 模板还提供按 IP 限流。服务模板设置 768 MiB 内存软阈值和 1 GiB 硬上限，实际性能取决于服务环境。
-
-## 测试与评估
-
-### 离线验证
+### 测试与评估
 
 ```bash
 python -m unittest test_teacher test_review
 python evaluate.py
 ```
 
-截至 2026-12-31，隔离 Linux 环境完成 19 个 Python 单元测试（含 9 个新增连续复查测试）、JavaScript 语法检查及三套 Chromium 回归场景。隔离测试使用模拟模型响应，不代表真实智谱的看图准确率。
-
-自编 12 条检索问题在前五项中均命中至少一个预期工具（Hit@5 = 12/12）。这是小样本工具检索结果，不是模型分类准确率或修图质量评分。
-
-### 线上功能验收
-
-2026-12-31 对已部署版本进行云端 Chromium 测试，使用公开的 NASA 宇航员示例照片（scikit-image astronaut 数据，测试中轻微调暗），调用真实智谱 API 和服务器分割模型。测试的是同一张照片的不同操作场景，并非独立大规模评估。
-
-| 场景 | 实测结果 |
+| 验证类型 | 实际结果 |
 | --- | --- |
-| 两轮重复调整曝光、对比度 | 平均亮度 76→81→88（0–255），AI 指出暗部问题、切换阴影建议，随后判断可以结束 |
-| 多步骤显示 | 三步明暗建议与两步人物蒙版建议均完整显示 |
-| 停止条件 | AI 明确说明不必满足固定滑杆数值，观感自然即可停止 |
-| 智能蒙版 | 真实服务器推理 HTTP 200；人物选区可继续到局部调整 |
-| 智能蒙版羽化 | 羽化从 0→75 时，部分透明像素由 8,816→85,666，原始 alpha 不变 |
-| 图片导出 | 512×512 JPEG 成功下载 |
-| 稳定性 | 7 次真实教学请求 6 次成功，1 次 HTTP 502 后同上下文重试成功；无 JavaScript 运行异常 |
+| 离线代码回归 | 19 项 Python 单测通过、JavaScript 语法检查通过、3 套使用模拟模型响应的 Chromium 场景通过 |
+| 离线知识检索 | 12 道自编问题均在前五条结果中命中至少一个预期工具（Hit@5 = 12/12） |
+| 线上回归（2026-12-31） | 人像两轮曝光、对比度调整，亮度均值 76→81→88/255；AI 指出暗部问题、最终允许结束，完整多步骤及固定数值容错通过 |
+| 智能蒙版 | 真实人物分割 HTTP 200；羽化 0→75，部分透明像素 8,816→85,666，原始 alpha 不变 |
+| 线上稳定性 | 7 次真实教学调用 6 次成功，1 次 HTTP 502 后同上下文重试成功；512×512 JPEG 成功导出 |
+| 独立截图演示 | 2 类公开照片（人像与火箭场景），3 次真实教学、2 次分割调用均成功，修复测试污点、裁剪并导出 356×445 JPEG |
 
-以上为一次上线回归验收，未进行用户满意度、并发负载与大规模照片质量评测。测试也发现模型偶尔误识别场景（例如将室内背景描述为天空）。
+线上回归与截图演示为两次不同的操作测试；检索命中率不代表成片质量或真实模型准确率。暂无大规模图像质量评测、真实用户满意度及并发压力测试结果。
 
-### 可选的 RAG 对照实验
-
-参照 `test_teacher.py` 中 CASES 的顺序准备获授权、去除 EXIF 的 JPEG 测试缩略图，命名为 `evaluation-private/01.jpg` 至 `12.jpg`，每张不超过 900,000 字节。运行：
-
-```bash
-python evaluate.py --send-test-jpegs evaluation-private
-```
-
-脚本对每张存在的图片分别关闭和开启 RAG 进行真实调用，可能消耗 API 额度。可比较结构有效性、预期工具命中情况，并人工记录不受画面支持的建议。当前尚无完整真实图片对照实验结果，不以离线命中率替代真实视觉效果。
+可选的真实 RAG 开/关对照：按 [test_teacher.py](test_teacher.py) 的 CASES 顺序准备授权且无 EXIF 的 JPEG，命名 `evaluation-private/01.jpg` 至 `12.jpg`（每张不超过 900,000 字节），运行 `python evaluate.py --send-test-jpegs evaluation-private`。这会发送实际模型请求，可能消耗额度；当前还没有完整对照实验结果。
 
 ## 不足与改进
 
-### 当前限制
-
-- 视觉大模型存在误判、泛化不足及偶发服务异常，建议需要用户判断，不能当成客观成片质量评分。
-- 智能分割为通用语义粗选区，复杂发丝和透明物体可能不精确，需羽化、减弱强度或手工修边。
-- 修复工具为本地邻域纹理处理与仿制，不能恢复真实被遮挡的内容，也不是生成式图像修复。
-- 摄影知识由 AI 辅助整理，尚未逐条经过专业摄影师审校，真实用户效果和 RAG 增益仍需评估。
-- 后端部署在低资源环境，限制并发，未执行大规模压力测试。
-
-### 未来计划
-
-- 构建独立人像、风景和静物测试集，评估建议准确性、完成时间与新手理解程度。
-- 完善视觉证据核对和异常回复重试，减少无依据的场景判断。
-- 比较开启、关闭 RAG 时的真实模型建议质量，完善摄影知识评估。
-- 改善局部分区效果检查和蒙版边缘修整，提升编辑连续性。
+| 当前限制 | 未来改进方向 |
+| --- | --- |
+| 视觉模型偶尔误认场景或服务暂不可用 | 改善视觉证据核对、错误处理及复查稳定性 |
+| 智能蒙版复杂边缘可能漏选，修复笔刷不等于生成式修复 | 完善选区修边与局部效果分析 |
+| 知识库尚未逐条经过专业摄影师审校 | 完善知识来源与 RAG 开/关对照实验 |
+| 当前测试规模较小、并发性能未系统评估 | 增加独立人像、风景、美食测试与真实用户反馈、性能评测 |
 
 ### 参考资料
 
-- [Adobe Lightroom Classic：图像色调与色彩](https://helpx.adobe.com/lightroom-classic/help/image-tone-color.html)
-- [Adobe Lightroom Classic：局部蒙版](https://helpx.adobe.com/lightroom-classic/help/masking.html)
-- [Adobe Lightroom：修复画笔](https://helpx.adobe.com/lightroom/desktop/using/heal-tool.html)
+- [Adobe Lightroom Classic：图像色调与色彩](https://helpx.adobe.com/lightroom-classic/help/image-tone-color.html)、[局部蒙版](https://helpx.adobe.com/lightroom-classic/help/masking.html)、[修复画笔](https://helpx.adobe.com/lightroom/desktop/using/heal-tool.html)
 - [智谱 GLM-4.6V-Flash 模型说明](https://docs.bigmodel.cn/cn/guide/models/free/glm-4.6v-flash)
 - [SegFormer-B0 ADE20K 模型](https://huggingface.co/nvidia/segformer-b0-finetuned-ade-512-512) · [Xenova ONNX 转换版本](https://huggingface.co/Xenova/segformer-b0-finetuned-ade-512-512)
-- [scikit-image astronaut 示例数据](https://scikit-image.org/docs/stable/api/skimage.data.html#skimage.data.astronaut)
+- [scikit-image 示例数据与说明](https://scikit-image.org/docs/stable/api/skimage.data.html)
 
-详细知识来源见代码中的 SOURCES 和 EXTRA_SOURCES。项目使用 AI 辅助界面设计、编码、知识整理、测试及文档撰写。
+详细知识来源见代码中的 SOURCES 与 EXTRA_SOURCES。界面设计、代码、知识整理、测试及文档均有 AI 辅助；实验数据与演示截图来自实际运行。

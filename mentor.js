@@ -73,8 +73,7 @@ function applyAdvice(result,kind,independent=!guide.checked){
  if(steps.some(i=>typeof i==='number'?!Number.isInteger(i)||!defs[i]:!['sky','person','subject','mode','repair'].includes(i)))throw Error()
  const tips=result.steps.map(s=>s.direction==='select'?s.tip:defs[s.index][0]+' · '+(s.direction==='up'?'向右提高':'向左降低')+'。'+s.tip)
  put(result.answer,false,kind!=='chat')
- if(independent)tips.forEach((tip,i)=>put('建议 '+(i+1)+' · '+tip,false,true,true))
- else if(tips.length)put('第一步 · '+tips[0],false,kind!=='chat',true)
+ tips.forEach((tip,i)=>put('第'+(i+1)+'步 · '+tip,false,independent||kind!=='chat',true))
  if(result.refs.length){
   const group=document.createElement('details'),head=document.createElement('summary')
   head.textContent='参考知识 · '+result.refs.length;group.append(head)
@@ -112,6 +111,7 @@ async function askMentor(kind,question=''){
  try{
   const snapshot=kind==='chat'?{stats:mentor.stats||previous}:snapshotForTeaching()
   const history=mentor.history.slice(-8)
+  const statsBefore=mentor.stats?{...mentor.stats}:null
   const progress=lesson?.steps?{title:lesson.title,done:!!lesson.done,step:lesson.at+1,
    current:lesson.tools?.[lesson.at]||lesson.steps[lesson.at],tip:lesson.tips?.[lesson.at],
    plan:lesson.tools||lesson.steps}:null
@@ -137,7 +137,9 @@ async function askMentor(kind,question=''){
   mentor.history=mentor.history.slice(-8)
   if(kind!=='chat'||data.steps.length){
    mentor.memory.push({from:progress?.title,completed:!!progress?.done,request:question.slice(0,160),
-    observation:data.answer.slice(0,220),stage:data.title,tools:data.steps.map(s=>s.tool)})
+    observation:data.answer.slice(0,320),stage:data.title,
+    steps:data.steps.map(s=>({tool:s.tool,index:s.index,direction:s.direction,tip:s.tip.slice(0,140)})),
+    adjustments,statsBefore,statsAfter:kind==='chat'?null:snapshot.stats})
    if(mentor.memory.length>5)mentor.memory.splice(1,1)
   }
   $('provider').textContent='智谱 AI · '+(data.model||'云端教学')

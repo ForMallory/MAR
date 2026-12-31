@@ -6,7 +6,7 @@
 
 基于多模态大模型与 RAG 的交互式 AI 修图导师。
 
-[在线体验 MAR](https://mallory.com.cn/mar/) · [快速开始](#快速开始) · [实现细节](#实现细节) · [测试与评估](#测试与评估) · [服务器部署](docs/DEPLOYMENT.md) · [完整功能演示视频](#参考资料)
+[在线体验 MAR](https://mallory.com.cn/mar/) · [快速开始](#快速开始) · [实现细节](#实现细节) · [测试与评估](#测试与评估) · [服务器部署](docs/DEPLOYMENT.md) · [完整功能演示视频](#完整功能演示视频)
 
 ![MAR 线上网站真实首页截图](demo/live/01-home.webp)
 
@@ -258,5 +258,7 @@ python evaluate.py
 
 ## 完整功能演示视频
 
-https://github.com/user-attachments/assets/0761edfa-f0d5-4f68-97cd-f46bd956dc86
+![MAR 完整功能演示（无声 GIF）](https://github.com/user-attachments/assets/645dc12a-621a-42bf-92da-27a5802338b6)
+
+
 

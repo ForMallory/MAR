@@ -495,7 +495,7 @@ handle.onkeydown=e=>{
  place(win.offsetLeft+20*((e.key==='ArrowRight')-(e.key==='ArrowLeft')),win.offsetTop+20*((e.key==='ArrowDown')-(e.key==='ArrowUp')))
 }
 window.addEventListener('resize',()=>{if(win.style.left&&!win.classList.contains('mini'))place(win.offsetLeft,win.offsetTop)})
-const githubURL='' // Set after publication.
+const githubURL='https://github.com/ForMallory/MAR' // Project source repository.
 if(githubURL){$('github').href=githubURL;$('github').removeAttribute('aria-disabled');$('github').textContent='GitHub ↗'}
 bootPro();bootStudio();setupRepair();initial();setupMentor()
 
